@@ -259,6 +259,6 @@ $formatter = new Log\HttpFormatter();
 // create a full request log in "$files/openid/request.log"
 $app->add(new Log\Middleware($formatter, $formatter, new Log\Logger('openid')));
 
-$app->addErrorMiddleware(true, true, true);
+$app->addErrorMiddleware(false, true, true);
 
 $app->run();
