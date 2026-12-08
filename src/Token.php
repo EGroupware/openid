@@ -72,9 +72,11 @@ class Token extends AbstractGrant
 			return $this->scopeRepository->getScopeEntityByIdentifier($id);
 		}, $scopeIdentifiers);
 
-		if (!($client = $this->clientRepository->getClientEntity($clientIdentifier)))
+		// getClientEntity() only accepts a string, eg. a not configured client-id would throw a TypeError
+		if (empty($clientIdentifier) || !is_string($clientIdentifier) ||
+			!($client = $this->clientRepository->getClientEntity($clientIdentifier)))
 		{
-			return null;	// client does not (or no longer) exist
+			return null;	// no client-id given, or client does not (or no longer) exist
 		}
 
 		if (!empty($min_lifetime))
@@ -140,7 +142,8 @@ class Token extends AbstractGrant
 			// lcobucci/jwt 5.x's permittedFor() always stores "aud" as an array; we only ever
 			// issue tokens for a single client
 			($aud = $token->claims()->get('aud')) &&
-			($client = $this->clientRepository->getClientEntity(is_array($aud) ? reset($aud) : $aud)) &&
+			is_string($aud = is_array($aud) ? reset($aud) : $aud) && $aud !== '' &&
+			($client = $this->clientRepository->getClientEntity($aud)) &&
 			($account_id = Api\Accounts::getInstance()->name2id($token->claims()->get('sub'))) &&
 			$this->accessTokenRepository->findToken($client, $account_id, $min_lifetime, $token->claims()->get('jti')))
 		{
@@ -183,7 +186,7 @@ class Token extends AbstractGrant
 	 * @param string $clientIdentifier client-identifier
 	 * @param string[] $scopeIdentifiers scope-identifiers
 	 * @param string $lifetime =null lifetime of auth-code, null: use default
-	 * @return string access-token
+	 * @return ?string auth-code or null if no client-id given or client does not exist
 	 */
 	public function authCode($clientIdentifier, array $scopeIdentifiers, $lifetime=null)
 	{
@@ -192,8 +195,12 @@ class Token extends AbstractGrant
 			return $this->scopeRepository->getScopeEntityByIdentifier($id);
 		}, $scopeIdentifiers);
 
-		$client = $this->clientRepository->getClientEntity($clientIdentifier);
-		$ttl = new DateInterval(empty($lifetime) ? $lifetime : Repositories\ClientRepository::getDefaultAuthCodeTTL());
+		if (empty($clientIdentifier) || !is_string($clientIdentifier) ||
+			!($client = $this->clientRepository->getClientEntity($clientIdentifier)))
+		{
+			return null;
+		}
+		$ttl = new DateInterval(empty($lifetime) ? Repositories\ClientRepository::getDefaultAuthCodeTTL() : $lifetime);
 
 		$token = $this->issueAuthCode($ttl, $client, (string)$this->user, $client->getRedirectUri(), $scopes);
 

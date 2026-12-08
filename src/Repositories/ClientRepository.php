@@ -20,6 +20,7 @@ use EGroupware\OpenID\Entities\ScopeEntity;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException;
 use EGroupware\OpenID\Entities\ClientEntity;
 use EGroupware\Api;
 
@@ -173,16 +174,17 @@ class ClientRepository extends Api\Storage\Base implements ClientRepositoryInter
 
 			$clientEntity->setID($this->db->get_last_insert_id(self::TABLE, 'client_id'));
 
-			foreach($clientEntity->getScopes() as $scope)
+			// null = all scopes / grants, nothing to store
+			foreach((array)$clientEntity->getScopes() as $scope)
 			{
 				$this->db->insert(self::CLIENT_SCOPES_TABLE, [
 					'client_id' => $clientEntity->getID(),
 					'scope_id' => is_a($scope, ScopeEntity::class) ? $scope->getID() :
-						(is_numeric($scope) ? $scope : (new ScopeRepository())->getScopeEntityByIdentifier($scope)),
+						(is_numeric($scope) ? $scope : (new ScopeRepository())->getScopeEntityByIdentifier($scope)?->getID()),
 				], false, __LINE__, __FILE__, self::APP);
 			}
 
-			foreach($clientEntity->getGrants() as $grant)
+			foreach((array)$clientEntity->getGrants() as $grant)
 			{
 				$this->db->insert(self::CLIENT_GRANTS_TABLE, [
 					'client_id' => $clientEntity->getID(),

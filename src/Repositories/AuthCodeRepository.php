@@ -18,6 +18,7 @@ namespace EGroupware\OpenID\Repositories;
 
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
+use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException;
 use EGroupware\OpenID\Entities\AuthCodeEntity;
 use EGroupware\OpenID\Entities\UserEntity;
 
